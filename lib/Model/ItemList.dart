@@ -1,4 +1,6 @@
+
 class ItemList {
+
   int? itemId;
   String? itemName;
   int? itemQty;

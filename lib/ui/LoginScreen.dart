@@ -1,21 +1,15 @@
-import 'dart:convert';
-import 'dart:io';
-import 'dart:ui';
-import 'dart:async';
-import 'package:crm_flutter/ui/Dashboard.dart';
-import 'package:crm_flutter/Model/User.dart';
+import 'package:crm_flutter/Routes/RoutesName.dart';
+import 'package:crm_flutter/ui/connectivity_provider.dart';
 import 'package:expandable/expandable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:fluttertoast/fluttertoast.dart';
-import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:connectivity/connectivity.dart';
 import 'package:internet_connection_checker/internet_connection_checker.dart';
-import 'package:sn_progress_dialog/sn_progress_dialog.dart';
-
-import '../Api/Common.dart';
-import 'DeliveryData.dart';
+import 'dart:io';
+import 'dart:ui';
+import 'dart:async';
+import '../Helper/AuthProvider.dart';
 
 class LoginScreen extends StatefulWidget {
 
@@ -28,18 +22,14 @@ class LoginScreen extends StatefulWidget {
 
 class LoginScreenState extends State<LoginScreen> {
 
-  late StreamSubscription<ConnectivityResult> _connectivitySubscription;
   bool is_Hidden = true;
   final _formKey = GlobalKey<FormState>();
   TextEditingController username = TextEditingController();
   TextEditingController password = TextEditingController();
-  bool _isLoading=false;
   late ExpandableController categoryController;
   late StreamSubscription<InternetConnectionStatus> listener;
   var InternetStatus = "Unknown";
   var contentmessage = "Unknown";
-  String _connectionStatus = 'Unknown';
-  final Connectivity _connectivity = Connectivity();
 
   Future<bool> _onBackPressed() async {
     return await showDialog<bool>(
@@ -134,312 +124,236 @@ class LoginScreenState extends State<LoginScreen> {
     super.initState();
     checkConnection(context);
     categoryController = ExpandableController(initialExpanded: false);
-
-    // pd =ProgressDialog(
-    //     context,
-    //     blur: 2,
-    //     backgroundColor: Color(0x33000000),
-    //     animationDuration: Duration(milliseconds: 500));
-
   }
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: _onBackPressed,
-      child: Scaffold(
-        body:_isLoading?Center(
-            child: CircularProgressIndicator(),
-        ): Container(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
 
-                  Container(
-                      margin: EdgeInsets.only(left: 10, top: 150),
+    return PopScope(
+      canPop: false,
+      onPopInvoked : (didPop){
+        _onBackPressed();
+      },
+      child: Scaffold(
+        backgroundColor:Colors.grey[100],
+        body:Consumer<AuthProvider>(
+          builder: (context, authprovider ,child){
+              return Consumer<ConnectivityProvider>(
+                  builder: (context,connect,child){
+                    return Container(
+                      width: double.infinity,
+                      margin: EdgeInsets.symmetric(horizontal: 20),
                       child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Align(
-                            alignment: Alignment.topLeft,
+
+                          Container(
+                            alignment: Alignment.centerLeft,
                             child: Text(
                               "Login",
                               style: TextStyle(
-                                  color: Color(0xff18325e),
-                                  fontSize: 40,
-                                  fontWeight: FontWeight.bold),
+                                color: Color(0xff18325e),
+                                fontSize: 40,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                        ],
-                     )
-                  ),
+                          ),
 
-                  Container(
-                      margin: EdgeInsets.only(left: 10, top: 15),
-                      child: Column(
-                        children: [
-                          Align(
-                            alignment: Alignment.topLeft,
+                          Container(
+                            margin: EdgeInsets.only(top: 10),
+                            alignment: Alignment.centerLeft,
                             child: Text(
                               "Please login to continue",
                               style: TextStyle(
                                 color: Color(0xff18325e),
-                                fontSize: 15,),
+                                fontSize: 15,
+                              ),
                             ),
-                          )
-                        ],
-                      )
-                   ),
-
-                  Form(
-                      key: _formKey,
-                      child: Column(
-                        children: [
-
-                          Container(
-                              width: double.infinity,
-                              margin: EdgeInsets.only(left: 10, top: 40, right: 10),
-                              child: Column(
-                                children: [
-                                  Material(
-                                    elevation: 20.0,
-                                    child: TextFormField(
-                                      controller: username,
-                                      validator: (value) {
-                                        if (value == null || value.isEmpty) {
-                                          return 'Please enter username';
-                                        }
-                                      },
-                                      decoration: InputDecoration(
-                                          border: InputBorder.none,
-                                          prefixIcon: Icon(
-                                              Icons.account_circle_sharp),
-                                          hintText: 'Username'),
-                                    ),
-                                  )
-                                ],
-                             )
                           ),
 
-                          Container(
-                            margin: EdgeInsets.only(
-                                left: 10, top: 35, right: 10),
+                          Form(
+                            key: _formKey,
                             child: Column(
                               children: [
 
-                                Material(
-                                    elevation: 20.0,
-                                    child: TextFormField(
-                                      controller: password,
-                                      obscureText: is_Hidden,
-                                      validator: (value) {
-                                        if (value == null || value.isEmpty) {
-                                          return 'Please enter password';
-                                        }
-                                      },
+                                Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(15),
+                                    color: Colors.grey[300],
+                                  ),
+                                  margin: EdgeInsets.only(top: 20),
+                                  child: TextFormField(
+                                    controller: username,
+                                    validator: (value) {
+                                      if (value == null || value.isEmpty) {
+                                        return 'Please enter username';
+                                      }
+                                      return null;
+                                    },
+                                    decoration: InputDecoration(
+                                      border: InputBorder.none,
+                                      prefixIcon: Icon(Icons.account_circle_sharp),
+                                      hintText: 'Username',
+                                    ),
+                                  ),
+                                ),
 
-                                      decoration: InputDecoration(
-                                          border: InputBorder.none,
-                                          prefixIcon: Icon(Icons.lock),
-                                          suffix: InkWell(
-                                            onTap: _togglePasswordView,
-                                            child: Icon(Icons.visibility),
-                                          ),
-                                          hintText: 'Password'),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(15),
+                                    color: Colors.grey[300],
+                                  ),
+                                  margin: EdgeInsets.only(top: 20),
+                                  child: TextFormField(
+                                    controller: password,
+                                    obscureText: is_Hidden,
+                                    validator: (value) {
+                                      if (value == null || value.isEmpty) {
+                                        return 'Please enter password';
+                                      }
+                                      return null;
+                                    },
+                                    decoration: InputDecoration(
+                                      border: InputBorder.none,
+                                      prefixIcon: Icon(Icons.lock),
+                                      suffixIcon: InkWell(
+                                        onTap: _togglePasswordView,
+                                        child: Icon(is_Hidden ? Icons.visibility_off : Icons.visibility),
+                                      ),
+                                      hintText: 'Password',
+                                    ),
+                                  ),
+                                ),
 
-                                    )
-                                )
+                                GestureDetector(
+                                  onTap: () {
+                                    dologin(authprovider);
+                                  },
+                                  child: Container(
+                                    margin: EdgeInsets.only(top: 35),
+                                    width: double.infinity,
+                                    height: 60,
+                                    decoration: BoxDecoration(
+                                      color: Color(0xff18325e),
+                                      borderRadius: BorderRadius.circular(15.0),
+                                    ),
+                                    child: Center(
+                                      child: authprovider.isLoading?CircularProgressIndicator(
+                                        color: Colors.white,
+                                      ):Text(
+                                        "LOGIN",
+                                        style: TextStyle(color: Colors.white),
+                                      ),
+                                    ),
+                                  ),
+                                ),
 
                               ],
                             ),
                           ),
 
-                          // Container(
-                          //     margin: EdgeInsets.only(
-                          //         left: 10, top: 35, right: 10),
-                          //     child: Align(
-                          //       alignment: Alignment.centerRight,
-                          //       child: Text("Forget Password", style: TextStyle(
-                          //           fontStyle: FontStyle.italic
-                          //       ),),
-                          //     )
-                          // ),
-
-                          GestureDetector(
-                              onTap: () {
-                                if (_formKey.currentState!.validate()) {
-                                  setState(() {
-                                    _isLoading = true;
-                                  });
-
-                                 //  initConnectivity();
-                                 //  _connectivitySubscription =
-                                 //      _connectivity.onConnectivityChanged.listen(_updateConnectionStatus);
-                                  fetchPost(username.text, password.text);
-                                }
-
-                              },
-                              child: new Container(
-                                margin: EdgeInsets.only(left: 10,
-                                    top: 35,
-                                    right: 10),
-                                width: double.infinity,
-                                height: 60,
-                                decoration: BoxDecoration(
-                                  color: Color(0xff18325e),
-                                  borderRadius:
-                                  BorderRadius.all(Radius.circular(15.0)),
-                                ),
-                                child: Center(
-                                    child: Text(
-                                      "LOGIN",
-                                      style: TextStyle(color: Colors.white),
-                                    )
-                                 ),
-                              )
-                          )
-
-                         ],
-                      )
-                   )
-
-                ],
-              ),
-            )
-
-          ),
+                        ],
+                      ),
+                    );
+              });
+           },
+         )
        ),
     );
   }
 
-  Future<void> initConnectivity() async {
-    ConnectivityResult result = ConnectivityResult.none;
+  Future<void> dologin(AuthProvider auth) async{
 
-    try {
-      result = await _connectivity.checkConnectivity();
-    } on PlatformException catch (e) {
-      print(e.toString());
+    if (_formKey.currentState!.validate()) {
+
+        final isConnected = await InternetConnectionChecker().hasConnection;
+
+        if (!isConnected) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("No internet connection. Please check your settings.")),
+          );
+          return;
+        }
+        var result = await auth.login(username.text, password.text);
+        print("results ${result['status']}");
+        if (result['status'] == true) {
+          Navigator.pushReplacementNamed(context, RoutesName.dashboard);
+        } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result['message'])),
+        );
+
+      }
+
     }
 
-    if (!mounted) {
-      return Future.value(null);
-    }
-
-    return _updateConnectionStatus(result);
+    // auth.login(username.text, password.text).then((response){
+    //
+    //   if(response['message']=="Success"){
+    //
+    //     User user = response['user'];
+    //
+    //     Provider.of<Userpreferences>(context, listen: false).saveUser(user);
+    //
+    //     Fluttertoast.showToast(
+    //         msg: "Logged In Successfully",
+    //         toastLength: Toast.LENGTH_SHORT,
+    //         gravity: ToastGravity.BOTTOM,
+    //         timeInSecForIosWeb: 1,
+    //         backgroundColor: Colors.black,
+    //         textColor: Colors.white,
+    //         fontSize: 16.0);
+    //
+    //     Navigator.pushNamed(context, RoutesName.dashboard);
+    //
+    //     setState(() {
+    //       _isLoading = false;
+    //     });
+    //
+    //   }else{
+    //
+    //     Fluttertoast.showToast(
+    //         msg: "Please check your credentials",
+    //         toastLength: Toast.LENGTH_SHORT,
+    //         gravity: ToastGravity.BOTTOM,
+    //         timeInSecForIosWeb: 1,
+    //         backgroundColor: Colors.black,
+    //         textColor: Colors.white,
+    //         fontSize: 16.0);
+    //
+    //     setState(() {
+    //       _isLoading = false;
+    //     });
+    //
+    //   }
+    //
+    //   // if(rs['message']=="Successfull"){
+    //   //
+    //   //   //Navigator.pushNamed(context, RoutesName.dashboard);
+    //   //
+    //   // }else{
+    //   //
+    //   //   Fluttertoast.showToast(
+    //   //     msg: "Logged In Successfully",
+    //   //     toastLength: Toast.LENGTH_SHORT,
+    //   //     gravity: ToastGravity.BOTTOM,
+    //   //     timeInSecForIosWeb: 1,
+    //   //     backgroundColor: Colors.black,
+    //   //     textColor: Colors.white,
+    //   //     fontSize: 16.0);
+    //   //
+    //   // }
+    //
+    // }).catchError((error) {
+    //   print('Error: $error');
+    // });
 
   }
 
   @override
   void dispose() {
-    listener.cancel();
-    _connectivitySubscription.cancel();
     super.dispose();
-  }
-
-  Future<void> _updateConnectionStatus(ConnectivityResult result) async {
-
-    switch (result) {
-      case ConnectivityResult.wifi:
-        return fetchPost(username.text, password.text);
-      case ConnectivityResult.mobile:
-        return fetchPost(username.text, password.text);
-      case ConnectivityResult.none:
-
-        Fluttertoast.showToast(
-            msg: "No internet please try again!",
-            toastLength: Toast.LENGTH_SHORT,
-            gravity: ToastGravity.BOTTOM,
-            timeInSecForIosWeb: 1,
-            backgroundColor: Colors.black,
-            textColor: Colors.white,
-            fontSize: 16.0);
-
-        // setState(() => _connectionStatus = result.toString());
-
-        break;
-      default:
-
-        Fluttertoast.showToast(
-            msg: "No internet please try again!",
-            toastLength: Toast.LENGTH_SHORT,
-            gravity: ToastGravity.BOTTOM,
-            timeInSecForIosWeb: 1,
-            backgroundColor: Colors.black,
-            textColor: Colors.white,
-            fontSize: 16.0);
-
-        // setState(() => _connectionStatus = 'Failed to get connectivity.');
-        break;
-    }
-  }
-
-  Future fetchPost(String username, String password) async {
-
-    try{
-
-      Map<String, String> headers = {
-        'Content-Type': 'application/json',
-      };
-
-      var response = await http.post(Uri.parse('${Common.IP_URL}LoginSalesPerson?user=$username&password=$password'),
-          headers: headers);
-
-      User user = User.fromJson(json.decode(response.body));
-
-      print("userid ${user.id}");
-      if (user.id > 0) {
-
-        /*SharePreference*/
-
-        SharedPreferences prefs = await SharedPreferences.getInstance();
-       // prefs.setString('Role', 'admin');
-        prefs.setString('Name', username);
-        prefs.setString('Password', password);
-        prefs.setInt('empid', user.id);
-       // print("${user.id.toString()}");
-        Fluttertoast.showToast(
-            msg: "Logged In Successfully",
-            toastLength: Toast.LENGTH_SHORT,
-            gravity: ToastGravity.BOTTOM,
-            timeInSecForIosWeb: 1,
-            backgroundColor: Colors.black,
-            textColor: Colors.white,
-            fontSize: 16.0);
-
-        Navigator.of(context).push(_createRoute());
-
-        setState(() {
-          _isLoading = false;
-        });
-      } else {
-
-        setState(() {
-          _isLoading = false;
-        });
-
-        // pd.close();
-        Fluttertoast.showToast(
-            msg: "Please check your credentials",
-            toastLength: Toast.LENGTH_SHORT,
-            gravity: ToastGravity.BOTTOM,
-            timeInSecForIosWeb: 1,
-            backgroundColor: Colors.black,
-            textColor: Colors.white,
-            fontSize: 16.0);
-        // return "Please check your credentials";
-      }
-
-    }catch(e){
-
-      Fluttertoast.showToast(
-          msg: "exception $e",
-          toastLength: Toast.LENGTH_SHORT,
-          gravity: ToastGravity.BOTTOM,
-          timeInSecForIosWeb: 1,
-          backgroundColor: Colors.black,
-          textColor: Colors.white,
-          fontSize: 16.0);
-    }
-
   }
 
   void _togglePasswordView() {
@@ -500,25 +414,15 @@ class LoginScreenState extends State<LoginScreen> {
 
       }
     }
-  }
 
-  Route _createRoute() {
-    return PageRouteBuilder(
-      pageBuilder: (context, animation, secondaryAnimation) => Dashboard(),
-      transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        const begin = Offset(0.0, 1.0);
-        const end = Offset.zero;
-        const curve = Curves.ease;
-
-        var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-
-        return SlideTransition(
-          position: animation.drive(tween),
-          child: child,
-        );
-      },
-    );
   }
 
 }
+
+
+
+
+
+
+
 

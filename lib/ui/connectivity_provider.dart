@@ -1,60 +1,37 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:connectivity/connectivity.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/services.dart';
+
 
 class ConnectivityProvider extends ChangeNotifier{
 
-    Connectivity connectivity = new Connectivity();
+  ConnectivityResult _connectivityResult = ConnectivityResult.none;
+  StreamSubscription<ConnectivityResult>? _subscription;
 
-    bool _isOnline= false;
+  ConnectivityProvider() {
+    _checkInitialConnectivity();
+    _subscribeToConnectivityChanges();
+  }
 
-    bool get isOnline => _isOnline;
+  ConnectivityResult get connectivityResult => _connectivityResult;
 
-    startMonitioring() async{
-      await initConnectivity();
-      connectivity.onConnectivityChanged.listen((result) async{
-        if(result ==ConnectivityResult.none){
-          _isOnline = false;
-          notifyListeners();
-        }else{
-            await updateConnectionStatus().then((bool isConnectedd){
-            _isOnline = isConnectedd;
-                notifyListeners();
-            });
-        }
-      }
-      );
-    }
+  Future<void> _checkInitialConnectivity() async {
+    _connectivityResult = await Connectivity().checkConnectivity();
+    notifyListeners();
+  }
 
-    Future<void> initConnectivity() async{
-      try{
-        var status =await connectivity.checkConnectivity();
-        if(status ==  ConnectivityResult.none){
-              _isOnline =false;
-              notifyListeners();
-        }else{
-            _isOnline =true;
-            notifyListeners();
-        }
-      }on PlatformException catch(e){
-        print("Platform Exception"+ e.toString());
-      }
-    }
+  void _subscribeToConnectivityChanges() {
+    _subscription = Connectivity().onConnectivityChanged.listen((result) {
+      _connectivityResult = result;
+      notifyListeners();
+    });
+  }
 
-    Future<bool> updateConnectionStatus() async{
-
-      bool isConnected=false;
-      try{
-        final List<InternetAddress> result =await InternetAddress.lookup('google.com');
-        if(result.isNotEmpty && result[0].rawAddress.isNotEmpty){
-          isConnected = true;
-        }
-      }on SocketException catch(_){
-        isConnected= false;
-      }
-      return isConnected;
-
-    }
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
 }

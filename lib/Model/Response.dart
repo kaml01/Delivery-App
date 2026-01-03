@@ -2,15 +2,17 @@ class Response {
 
   String message="";
 
-  Response({required this.message});
+  Response(this.message);
 
   Response.fromJson(Map<String, dynamic> json) {
     message = json['message'];
+    message = json['Message'];
   }
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = new Map<String, dynamic>();
     data['message'] = this.message;
+    data['Message'] = this.message;
     return data;
   }
 }
